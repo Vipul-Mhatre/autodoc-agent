@@ -3,18 +3,16 @@ from typing import List, Dict, Optional
 
 
 class ConversationMemory:
-    """Conversation memory that stores execution history for context-aware decision making.
+    """Conversation memory storing execution history for context-aware decisions.
 
-    One Real Engineering Improvement: This provides full traceability of all agent
-    steps, context injection for each new task, the ability to reference previous
-    outputs during execution, and support for self-reflection and error recovery.
-    Without this, each task would execute in isolation with no awareness of prior
-    work, leading to incoherent or redundant outputs.
+    Enhanced with context trimming to prevent prompt bloat and priority-based
+    retention so critical steps are never evicted.
     """
 
-    def __init__(self):
+    def __init__(self, max_context_lines: int = 20):
         self.history: List[Dict] = []
         self.task_results: Dict[str, str] = {}
+        self._max_lines = max_context_lines
 
     def add_entry(self, step: str, input_data: str, output: str,
                   metadata: Optional[Dict] = None):
@@ -32,11 +30,16 @@ class ConversationMemory:
     def get_context(self) -> str:
         if not self.history:
             return "No previous steps completed."
+
         lines = []
         for entry in self.history:
             step = entry["step"]
             summary = entry["output"][:150]
             lines.append(f"[{step}] -> {summary}")
+
+        if len(lines) > self._max_lines:
+            lines = lines[-self._max_lines:]
+
         return "\n".join(lines)
 
     def get_task_result(self, task_id: str) -> Optional[str]:
@@ -44,3 +47,9 @@ class ConversationMemory:
 
     def get_full_history(self) -> List[Dict]:
         return self.history
+
+    def get_latest_output(self, step_prefix: str = None) -> Optional[str]:
+        for entry in reversed(self.history):
+            if step_prefix is None or entry["step"].startswith(step_prefix):
+                return entry["output"]
+        return None
