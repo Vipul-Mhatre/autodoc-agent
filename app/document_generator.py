@@ -67,70 +67,73 @@ class DocumentGenerator:
                 hs.paragraph_format.space_before = Pt(10)
 
         # --- Parse and render ---
-        lines = content.split("\n")
-        in_table = False
-        table_data = []
+        if not content or not content.strip():
+            doc.add_paragraph("No content was generated.")
+        else:
+            lines = content.split("\n")
+            in_table = False
+            table_data = []
 
-        i = 0
-        while i < len(lines):
-            line = lines[i].strip()
-            i += 1
+            i = 0
+            while i < len(lines):
+                line = lines[i].strip()
+                i += 1
 
-            if not line:
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                continue
+                if not line:
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    continue
 
-            if line.startswith("# "):
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                doc.add_heading(line[2:], level=1)
+                if line.startswith("# "):
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    doc.add_heading(line[2:], level=1)
 
-            elif line.startswith("## "):
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                doc.add_heading(line[3:], level=2)
+                elif line.startswith("## "):
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    doc.add_heading(line[3:], level=2)
 
-            elif line.startswith("### "):
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                doc.add_heading(line[4:], level=3)
+                elif line.startswith("### "):
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    doc.add_heading(line[4:], level=3)
 
-            elif line.startswith("|") and line.endswith("|"):
-                cells = [c.strip() for c in line.split("|") if c.strip()]
-                if cells and not all(re.match(r"^-+$", c) for c in cells):
-                    if not in_table:
-                        in_table = True
+                elif line.startswith("|") and line.endswith("|"):
+                    cells = [c.strip() for c in line.split("|") if c.strip()]
+                    if cells and not all(re.match(r"^-+$", c) for c in cells):
+                        if not in_table:
+                            in_table = True
+                            table_data = []
+                        table_data.append(cells)
+                    else:
+                        self._flush_table(doc, in_table, table_data)
+                        in_table = False
                         table_data = []
-                    table_data.append(cells)
+
+                elif line.startswith("- ") or line.startswith("* "):
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    self._add_rich_paragraph(doc, line[2:], style="List Bullet")
+
+                elif re.match(r"^\d+\.", line):
+                    self._flush_table(doc, in_table, table_data)
+                    in_table = False
+                    table_data = []
+                    self._add_rich_paragraph(doc, line, style="List Number")
+
                 else:
                     self._flush_table(doc, in_table, table_data)
                     in_table = False
                     table_data = []
+                    self._add_rich_paragraph(doc, line)
 
-            elif line.startswith("- ") or line.startswith("* "):
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                self._add_rich_paragraph(doc, line[2:], style="List Bullet")
-
-            elif re.match(r"^\d+\.", line):
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                self._add_rich_paragraph(doc, line, style="List Number")
-
-            else:
-                self._flush_table(doc, in_table, table_data)
-                in_table = False
-                table_data = []
-                self._add_rich_paragraph(doc, line)
-
-        self._flush_table(doc, in_table, table_data)
+            self._flush_table(doc, in_table, table_data)
 
         # --- Footer with page numbers ---
         for section in doc.sections:

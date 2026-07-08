@@ -30,6 +30,8 @@ class Agent:
     async def run(self, request: str) -> Dict:
         start = time.monotonic()
         request_id = str(uuid.uuid4())[:8]
+        # Fresh memory per request — prevents cross-request state leakage
+        self.memory = ConversationMemory()
         logger.info("Agent run %s: starting", request_id)
 
         # Step 1 — Plan

@@ -313,4 +313,7 @@ class LLMClient:
             "recommendations": "Implement a phased approach with clear milestones.",
             "next_steps": "Review, validate, and execute the plan.",
         }
-        return template.format(**fill)
+        try:
+            return template.format(**fill)
+        except KeyError:
+            return template

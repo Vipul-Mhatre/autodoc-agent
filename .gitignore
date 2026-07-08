@@ -29,5 +29,8 @@ Thumbs.db
 output/
 *.docx
 
-# Environment variables
+# Environment variables (contains secrets)
 .env
+
+# Keep example file
+!.env.example
